@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torneo Padel — Tabellone v8</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   VARIABILI COLORE — modifica qui per cambiare tema
+═══════════════════════════════════════════════════ */
+:root {
+  --green:       #00e676;
+  --green-dim:   #00b85a;
+  --dark:        #0a0f0d;
+  --card:        #111a14;
+  --card2:       #0d1510;
+  --border:      #1e3024;
+  --text:        #e8f5e9;
+  --muted:       #5a7a62;
+  --gold:        #ffc107;
+  --orange:      #ff6d00;
+  --red:         #ff4444;
+  --pause-text:  #90a4ae;
+  --final-glow:  #ff6d00;
+  --input-bg:    #162019;
+  --drag-over:   rgba(0,230,118,0.12);
+  --drag-shadow: 0 16px 48px rgba(0,0,0,.6), 0 0 0 2px var(--green);
+}
+
+/* ═══════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Decorazione sfondo — linee campo */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 49.5%, rgba(0,230,118,.04) 49.5%, rgba(0,230,118,.04) 50.5%, transparent 50.5%),
+    linear-gradient(0deg,  transparent 49.5%, rgba(0,230,118,.04) 49.5%, rgba(0,230,118,.04) 50.5%, transparent 50.5%),
+    radial-gradient(ellipse at 50% 0%, rgba(0,230,118,.06) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════ */
+header {
+  text-align: center;
+  margin-bottom: 2rem;
+  animation: fadeDown .6s ease both;
+}
+
+.title-badge {
+  display: inline-block;
+  background: var(--green);
+  color: var(--dark);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: .75rem;
+  letter-spacing: .25em;
+  padding: .2rem .8rem;
+  border-radius: 2px;
+  margin-bottom: .75rem;
+}
+
+h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.8rem, 8vw, 5rem);
+  line-height: .9;
+  letter-spacing: .04em;
+}
+h1 span { color: var(--green); }
+
+.meta {
+  margin-top: .8rem;
+  color: var(--muted);
+  font-size: .85rem;
+  letter-spacing: .08em;
+}
+
+/* ═══════════════════════════════════════════════════
+   PANNELLO CONFIGURAZIONE
+═══════════════════════════════════════════════════ */
+.config-panel {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 2rem;
+  overflow: hidden;
+  animation: fadeDown .5s .05s ease both;
+}
+
+.config-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .95rem 1.2rem;
+  background: rgba(0,230,118,.05);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+
+.config-header-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: .12em;
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.config-arrow { color: var(--muted); transition: transform .25s; }
+.config-arrow.open { transform: rotate(180deg); }
+
+.config-body { display: none; padding: 1.2rem; flex-direction: column; gap: 1.4rem; }
+.config-body.open { display: flex; }
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 1rem;
+}
+
+.setting-item { display: flex; flex-direction: column; gap: .35rem; }
+.setting-label { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+.setting-input, .player-name-input, .player-level-input, .forbidden-input {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  transition: border-color .2s;
+}
+.setting-input { font-size: .88rem; padding: .48rem .65rem; }
+.setting-input:focus, .player-name-input:focus, .player-level-input:focus,
+.forbidden-input:focus, .score-input:focus { outline: none; border-color: var(--green); }
+
+.mode-toggle {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .5rem .75rem;
+}
+.mode-toggle label { font-size: .8rem; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: .35rem; }
+.mode-toggle input[type=radio] { accent-color: var(--green); }
+.mode-toggle label.active-mode { color: var(--green); }
+
+.partners-note { font-size: .74rem; color: var(--muted); line-height: 1.5; }
+.players-config-title { font-family: 'Bebas Neue', sans-serif; font-size: .9rem; letter-spacing: .08em; color: var(--muted); margin-bottom: .6rem; }
+.players-config-wrap { overflow-x: auto; }
+
+/* Tabelle config e score */
+.players-config-table, table { width: 100%; border-collapse: collapse; }
+.players-config-table th, th { text-align: left; padding: .5rem .75rem; color: var(--muted); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 400; border-bottom: 1px solid var(--border); }
+.players-config-table td, td { padding: .55rem .65rem; font-size: .82rem; border-bottom: 1px solid rgba(30,48,36,.55); vertical-align: middle; }
+.players-config-table tr:last-child td, tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(0,230,118,.03); }
+
+.player-name-input  { width: 130px; padding: .35rem .5rem; }
+.player-level-input { width: 58px;  padding: .35rem; text-align: center; }
+.forbidden-input    { width: 190px; padding: .35rem .5rem; font-size: .76rem; color: var(--muted); }
+.player-enabled-cb  { accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
+
+/* Bottoni configurazione */
+.btn-add-player { margin-top: .7rem; background: transparent; border: 1px dashed var(--border); color: var(--muted); padding: .45rem 1rem; border-radius: 6px; cursor: pointer; transition: .2s; }
+.btn-add-player:hover { border-color: var(--green); color: var(--green); }
+.btn-remove-player { background: transparent; border: none; color: var(--red); cursor: pointer; font-size: .95rem; opacity: .7; padding: 0 .3rem; }
+.btn-remove-player:hover { opacity: 1; }
+
+.stats-row, .config-actions, .legend, .players-strip { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.stat-chip { background: rgba(0,230,118,.07); border: 1px solid rgba(0,230,118,.14); border-radius: 8px; padding: .5rem .85rem; color: var(--muted); font-size: .76rem; }
+.stat-chip strong { color: var(--green); }
+
+.btn-generate { background: var(--green); color: var(--dark); border: none; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: .1em; padding: .65rem 1.5rem; border-radius: 6px; cursor: pointer; transition: .2s; }
+.btn-generate:hover { background: var(--green-dim); transform: translateY(-1px); }
+
+.btn-calc { background: var(--green); color: var(--dark); border: none; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: .1em; padding: .65rem 1.5rem; border-radius: 6px; cursor: pointer; transition: .2s; }
+.btn-calc:hover { background: var(--green-dim); }
+
+.btn-export, .btn-import { background: transparent; color: var(--muted); border: 1px solid var(--border); font-family: 'Bebas Neue', sans-serif; font-size: .95rem; letter-spacing: .08em; padding: .65rem 1.2rem; border-radius: 6px; cursor: pointer; transition: .2s; }
+.btn-export:hover { color: var(--green); border-color: var(--green); }
+.btn-import:hover { color: var(--gold);  border-color: var(--gold); }
+#importFile { display: none; }
+
+/* ═══════════════════════════════════════════════════
+   PLAYER STRIP & LEGEND
+═══════════════════════════════════════════════════ */
+.players-strip { justify-content: center; margin-bottom: 2rem; }
+
+.player-chip {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: .25rem .7rem .25rem .4rem;
+  font-size: .78rem;
+}
+
+.chip-level {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .65rem;
+  font-weight: 700;
+}
+
+.legend { justify-content: center; margin-bottom: 2rem; font-size: .78rem; color: var(--muted); }
+.legend-item { display: flex; align-items: center; gap: .4rem; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.info-box {
+  background: rgba(0,230,118,.05);
+  border: 1px solid rgba(0,230,118,.15);
+  border-radius: 8px;
+  padding: .8rem 1rem;
+  font-size: .79rem;
+  color: var(--muted);
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+.info-box strong { color: var(--green); }
+
+/* ═══════════════════════════════════════════════════
+   BARRA PARTNER PROGRESS
+═══════════════════════════════════════════════════ */
+.partner-progress-section {
+  margin-bottom: 2rem;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.partner-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.partner-progress-title { font-family: 'Bebas Neue', sans-serif; font-size: .9rem; letter-spacing: .1em; color: var(--muted); }
+
+.partner-progress-body {
+  padding: .75rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: .6rem;
+}
+
+.pp-row { display: flex; align-items: center; gap: .6rem; }
+.pp-name { font-size: .78rem; min-width: 70px; white-space: nowrap; }
+.pp-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.pp-bar-fill { height: 100%; border-radius: 3px; transition: width .4s ease; background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+.pp-bar-fill.complete { background: var(--green); }
+.pp-counter { font-size: .7rem; color: var(--muted); min-width: 30px; text-align: right; }
+
+/* ═══════════════════════════════════════════════════
+   TOOLBAR SOPRA I TURNI
+═══════════════════════════════════════════════════ */
+.turns-toolbar {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.turns-toolbar-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: .08em;
+  color: var(--text);
+  flex: 1;
+}
+
+.btn-sort-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: .82rem;
+  letter-spacing: .08em;
+  padding: .38rem .9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: .2s;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.btn-sort-toggle:hover { border-color: var(--green); color: var(--green); }
+.btn-sort-toggle.active { background: rgba(0,230,118,.1); border-color: var(--green); color: var(--green); }
+
+/* Hint drag */
+.drag-hint {
+  font-size: .72rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  opacity: .8;
+}
+
+/* ═══════════════════════════════════════════════════
+   CARD TURNO — struttura principale
+═══════════════════════════════════════════════════ */
+.turns-list { display: flex; flex-direction: column; gap: .85rem; }
+
+.turn-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: visible;          /* overflow visible per drag ghost */
+  transition: box-shadow .2s, border-color .2s, opacity .2s;
+  animation: slideIn .4s ease both;
+  position: relative;
+}
+
+/* Hover normale */
+.turn-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.3); }
+
+/* Turno finale: bordo arancio */
+.turn-card.final {
+  border-color: var(--final-glow);
+  box-shadow: 0 0 0 1px rgba(255,109,0,.3), 0 8px 40px rgba(255,109,0,.15);
+}
+
+/* ── Stato DRAG: il card che si sta trascinando ── */
+.turn-card.dragging {
+  opacity: .35;
+  border-color: var(--green);
+}
+
+/* ── Stato DROP TARGET: il card su cui si passa ── */
+.turn-card.drag-over-top {
+  border-top: 2px solid var(--green);
+  background: linear-gradient(180deg, rgba(0,230,118,.06) 0%, transparent 40%);
+}
+.turn-card.drag-over-bottom {
+  border-bottom: 2px solid var(--green);
+  background: linear-gradient(0deg, rgba(0,230,118,.06) 0%, transparent 40%);
+}
+
+/* ── Placeholder durante il drag ── */
+.turn-placeholder {
+  height: 64px;
+  border: 2px dashed var(--green);
+  border-radius: 12px;
+  background: rgba(0,230,118,.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  font-size: .8rem;
+  letter-spacing: .05em;
+  opacity: .7;
+}
+
+/* ── HEADER del turno ── */
+.turn-header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem 1rem;
+  background: rgba(255,255,255,.03);
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px 12px 0 0;
+  cursor: default;
+}
+
+/* Handle drag: la "maniglia" a sinistra */
+.drag-handle {
+  color: var(--muted);
+  font-size: 1rem;
+  cursor: grab;
+  padding: .2rem .1rem;
+  opacity: .5;
+  transition: opacity .15s;
+  user-select: none;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.drag-handle:hover { opacity: 1; color: var(--green); }
+.drag-handle:active { cursor: grabbing; }
+
+/* Numero turno — cliccabile per edit inline */
+.turn-num-wrap { position: relative; flex-shrink: 0; }
+
+.turn-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.35rem;
+  color: var(--green);
+  min-width: 2.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: .1rem .25rem;
+  border-radius: 4px;
+  transition: background .15s;
+  user-select: none;
+}
+.turn-num:hover { background: rgba(0,230,118,.1); }
+.turn-num[title]::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: var(--green);
+  opacity: .4;
+  margin-top: 1px;
+}
+
+/* Turno finale: arancio */
+.turn-card.final .turn-num { color: var(--final-glow); }
+.turn-card.final .turn-num:hover { background: rgba(255,109,0,.1); }
+
+/* Input inline per editing numero turno */
+.turn-num-input {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.35rem;
+  color: var(--green);
+  background: rgba(0,230,118,.1);
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  width: 3.2rem;
+  padding: .05rem .25rem;
+  text-align: center;
+  outline: none;
+}
+
+/* Tooltip mini "clicca per modificare" */
+.turn-num-tooltip {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: .6rem;
+  letter-spacing: .05em;
+  padding: .18rem .5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+  z-index: 10;
+}
+.turn-num:hover + .turn-num-tooltip,
+.turn-num-wrap:hover .turn-num-tooltip { opacity: 1; }
+
+/* Orario */
+.turn-time { font-size: .78rem; color: var(--muted); letter-spacing: .05em; }
+
+/* Barra livello */
+.level-bar-wrap { flex: 1; display: flex; align-items: center; gap: .5rem; }
+.level-bar-bg   { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.level-bar-fill { height: 100%; background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+.level-badge    { font-size: .68rem; color: var(--muted); white-space: nowrap; }
+
+/* Badge finale */
+.final-badge {
+  background: var(--final-glow);
+  color: #fff;
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  padding: .15rem .5rem;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* Score pill */
+.score-pill {
+  background: rgba(255,193,7,.12);
+  color: var(--gold);
+  border: 1px solid rgba(255,193,7,.25);
+  font-size: .65rem;
+  font-weight: 700;
+  padding: .12rem .5rem;
+  border-radius: 999px;
+  cursor: help;
+  flex-shrink: 0;
+}
+
+/* ── CORPO del turno ── */
+.turn-body { display: grid; }
+
+.court-cell, .pause-cell { padding: .8rem 1rem; }
+.divider-v { width: 1px; background: var(--border); margin: .5rem 0; }
+.court-label, .pause-label { font-size: .62rem; letter-spacing: .15em; color: var(--muted); text-transform: uppercase; margin-bottom: .4rem; }
+.pause-label { color: var(--pause-text); }
+
+.match-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.team { display: flex; gap: .3rem; align-items: center; }
+.player-name { font-size: .82rem; font-weight: 600; }
+.plus-sign, .vs-tag { color: var(--muted); }
+.vs-tag { font-family: 'Bebas Neue', sans-serif; letter-spacing: .1em; }
+
+.match-levels { display: flex; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .7rem; color: var(--muted); }
+.lv-badge { padding: .05rem .35rem; border-radius: 3px; background: rgba(255,255,255,.06); }
+.gap-pill { font-size: .62rem; font-weight: 700; padding: .05rem .4rem; border-radius: 999px; }
+.gap-0    { background: rgba(0,230,118,.15);  color: var(--green); }
+.gap-1    { background: rgba(255,193,7,.15);  color: var(--gold); }
+.gap-2    { background: rgba(255,109,0,.15);  color: var(--orange); }
+.gap-high { background: rgba(255,68,68,.15);  color: var(--red); }
+
+.new-partner-tag { font-size: .6rem; background: rgba(0,230,118,.12); color: var(--green); border: 1px solid rgba(0,230,118,.25); padding: .05rem .3rem; border-radius: 3px; margin-left: .25rem; }
+
+.pause-cell { background: rgba(55,71,79,.2); }
+.pause-player { font-size: .8rem; color: var(--pause-text); display: block; margin-bottom: .2rem; }
+
+/* ═══════════════════════════════════════════════════
+   SEGNAPUNTI & CLASSIFICA
+═══════════════════════════════════════════════════ */
+.score-section, .ranking-section { margin-top: 2rem; }
+.section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; color: var(--text); margin-bottom: 1rem; }
+.section-title span { color: var(--green); }
+
+.score-cell { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--green); text-align: center; }
+.score-input {
+  background: var(--border);
+  border: none;
+  color: var(--green);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  width: 2.6rem;
+  text-align: center;
+  border-radius: 4px;
+  padding: .1rem .2rem;
+  cursor: pointer;
+}
+
+.btn-reset {
+  margin-left: .5rem;
+  background: transparent;
+  color: #ff5252;
+  border: 1px solid #ff5252;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: .1em;
+  padding: .6rem 1.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: .2s;
+}
+.btn-reset:hover { background: #ff5252; color: var(--dark); }
+
+.save-indicator { display: inline-block; margin-left: .75rem; font-size: .75rem; color: var(--green); opacity: 0; transition: opacity .3s; }
+.save-indicator.visible { opacity: 1; }
+
+.rank-num  { font-family: 'Bebas Neue', sans-serif; color: var(--muted); font-size: 1.1rem; text-align: center; }
+.rank-1    { color: #ffd700; }
+.rank-2    { color: #c0c0c0; }
+.rank-3    { color: #cd7f32; }
+.total-games { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--green); }
+
+/* ═══════════════════════════════════════════════════
+   TOAST NOTIFICA
+═══════════════════════════════════════════════════ */
+.toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  background: var(--card);
+  border: 1px solid var(--green);
+  color: var(--green);
+  border-radius: 8px;
+  padding: .7rem 1rem;
+  font-size: .84rem;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: .25s;
+  pointer-events: none;
+  z-index: 99;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* Impedisce al browser di avviare drag su testo/span dentro le card */
+.turn-card .turn-header *:not(.drag-handle),
+.turn-card .turn-body * {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media (max-width: 700px) {
+  .turn-body { grid-template-columns: 1fr !important; }
+  .divider-v { display: none; }
+  .drag-hint { display: none; }
+}
+
+/* ═══════════════════════════════════════════════════
+   ANIMAZIONI
+═══════════════════════════════════════════════════ */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes dropBounce {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.turn-card.dropped { animation: dropBounce .25s ease; }
+
+/* ── TURNO FINALE FISSO ─────────────────────────────────── */
+.final-editor{background:rgba(255,109,0,.06);border:1px solid rgba(255,109,0,.22);border-radius:10px;padding:1rem;margin-top:.75rem}
+.final-editor-title{font-family:'Bebas Neue',sans-serif;font-size:.88rem;letter-spacing:.12em;color:var(--final-glow);margin-bottom:.8rem;display:flex;align-items:center;gap:.45rem}
+.final-courts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:.9rem}
+.final-court-block{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.8rem}
+.final-court-label{font-size:.62rem;letter-spacing:.15em;color:var(--final-glow);text-transform:uppercase;margin-bottom:.65rem}
+.final-team-row{display:flex;align-items:center;gap:.4rem;margin-bottom:.45rem;flex-wrap:wrap}
+.final-team-label{font-size:.68rem;color:var(--muted);min-width:18px;font-weight:600}
+.final-select{background:var(--input-bg);border:1px solid var(--border);border-radius:5px;color:var(--text);font:inherit;font-size:.8rem;padding:.3rem .5rem;flex:1;min-width:90px;cursor:pointer;transition:border-color .2s}
+.final-select:focus{outline:none;border-color:var(--final-glow)}
+.final-vs{font-family:'Bebas Neue',sans-serif;color:var(--muted);letter-spacing:.1em;padding:0 .25rem;font-size:.85rem}
+.final-info-row{margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.final-pause-label{font-size:.68rem;color:var(--muted)}
+.final-pause-chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.final-pause-chip{background:rgba(55,71,79,.4);color:var(--pause-text);border-radius:4px;padding:.1rem .45rem;font-size:.68rem}
+.final-lv-pill{font-size:.65rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:rgba(255,109,0,.15);color:var(--final-glow)}
+.final-warning{font-size:.72rem;color:var(--orange);margin-top:.4rem;min-height:1em}
+.setting-toggle-row{display:flex;align-items:center;gap:.5rem;padding:.4rem 0;flex-wrap:wrap}
+.setting-toggle-row label{display:flex;align-items:center;gap:.38rem;cursor:pointer;font-size:.8rem;color:var(--muted);transition:color .15s}
+.setting-toggle-row label:hover{color:var(--final-glow)}
+.setting-toggle-row input[type=checkbox]{accent-color:var(--final-glow);width:15px;height:15px;cursor:pointer}
+
+
+/* ═══════════════════════════════════════════════════
+   NUOVI STILI v10
+═══════════════════════════════════════════════════ */
+
+/* ── Timer countdown ── */
+.timer-section {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--dark);
+  border-bottom: 1px solid var(--border);
+  padding: .6rem 1rem;
+  display: none;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  backdrop-filter: blur(8px);
+  background: rgba(10,15,13,.92);
+}
+.timer-section.visible { display: flex; }
+.timer-display {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  color: var(--green);
+  letter-spacing: .08em;
+  min-width: 5rem;
+  line-height: 1;
+}
+.timer-display.warn { color: var(--gold); }
+.timer-display.danger { color: var(--red); animation: pulse .6s infinite alternate; }
+@keyframes pulse { from { opacity:1 } to { opacity:.5 } }
+.timer-label { font-size: .72rem; color: var(--muted); }
+.timer-current-turn { font-size: .8rem; color: var(--text); font-weight: 500; }
+.btn-timer {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: .88rem;
+  letter-spacing: .08em;
+  padding: .35rem .9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: .2s;
+}
+.btn-timer:hover { border-color: var(--green); color: var(--green); }
+.btn-timer.running { border-color: var(--gold); color: var(--gold); }
+.btn-timer.running:hover { border-color: var(--red); color: var(--red); }
+.timer-turn-select {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: .8rem;
+  border-radius: 6px;
+  padding: .3rem .5rem;
+  cursor: pointer;
+}
+.timer-turn-select:focus { outline: none; border-color: var(--green); }
+.timer-progress-bg {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--border);
+}
+.timer-progress-fill {
+  height: 100%;
+  background: var(--green);
+  transition: width .5s linear, background .3s;
+}
+
+/* ── Current turn highlight ── */
+.turn-card.current-turn {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(0,230,118,.2), 0 8px 32px rgba(0,230,118,.12);
+}
+.turn-card.current-turn .turn-header {
+  background: rgba(0,230,118,.07);
+}
+.turn-card.played {
+  opacity: .55;
+}
+.turn-card.played .turn-header {
+  background: rgba(0,0,0,.2);
+}
+.played-badge {
+  background: rgba(90,122,98,.3);
+  color: var(--muted);
+  font-size: .6rem;
+  letter-spacing: .1em;
+  font-weight: 700;
+  padding: .12rem .45rem;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* ── Score inline sui turni ── */
+.inline-score-row {
+  display: flex;
+  gap: .5rem;
+  margin-top: .5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.inline-score-label { font-size: .65rem; color: var(--muted); }
+.inline-score-input {
+  background: var(--border);
+  border: none;
+  color: var(--green);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  width: 2.2rem;
+  text-align: center;
+  border-radius: 4px;
+  padding: .05rem .1rem;
+}
+.inline-score-input:focus { outline: 1px solid var(--green); }
+.inline-score-vs { color: var(--muted); font-size: .7rem; }
+
+/* ── Statistiche post-torneo ── */
+.stats-section {
+  margin-top: 2rem;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.stats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+.stats-header-title { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: .1em; color: var(--text); }
+.stats-body { display: none; padding: 1rem; }
+.stats-body.open { display: block; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.stat-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .75rem;
+  text-align: center;
+}
+.stat-box-val { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--green); line-height: 1; }
+.stat-box-lbl { font-size: .65rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-top: .2rem; }
+.partner-matrix-wrap { overflow-x: auto; margin-top: .5rem; }
+.partner-matrix { border-collapse: collapse; font-size: .68rem; }
+.partner-matrix th, .partner-matrix td { padding: .25rem .4rem; border: 1px solid var(--border); text-align: center; min-width: 36px; }
+.partner-matrix th { color: var(--muted); background: var(--card2); }
+.pm-cell-partner  { background: rgba(0,230,118,.18); color: var(--green); font-weight: 700; }
+.pm-cell-opponent { background: rgba(255,193,7,.1);  color: var(--gold); }
+.pm-cell-none     { color: var(--border); }
+.pm-cell-self     { background: var(--border); }
+
+/* ── Classifica: Win/Loss/Draw ── */
+.rank-wld { font-size: .7rem; color: var(--muted); }
+.rank-wld .w { color: var(--green); }
+.rank-wld .l { color: var(--red); }
+
+/* ── Pulsanti stampa/condividi ── */
+.btn-print {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: .95rem;
+  letter-spacing: .08em;
+  padding: .65rem 1.2rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: .2s;
+}
+.btn-print:hover { color: var(--text); border-color: var(--text); }
+
+@media print {
+  .config-panel, .turns-toolbar, .timer-section,
+  .score-section, .ranking-section .btn-calc,
+  .btn-print, .btn-export, .btn-import,
+  .drag-handle, .turn-num-tooltip, .toast { display: none !important; }
+  body { background: #fff; color: #000; }
+  .turn-card { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; }
+  .turn-num { color: #000; }
+  .player-name { color: #000; }
+  .court-label { color: #666; }
+  :root { --text: #000; --muted: #666; --card: #fff; --border: #ddd; }
+}
+
+/* ── Campo modificabile: click sul nome giocatore nel turno ── */
+.player-name.editable { cursor: pointer; }
+.player-name.editable:hover { text-decoration: underline; text-decoration-style: dashed; text-underline-offset: 2px; }
+.player-name-select {
+  background: var(--input-bg);
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  padding: .05rem .3rem;
+  cursor: pointer;
+  outline: none;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════ -->
+  <header>
+    <div class="title-badge" id="headerBadge">🎾 AMERICANA · 2 CAMPI · 10 GIOCATORI</div>
+    <h1>TORNEO<br><span>PADEL</span></h1>
+    <div class="meta" id="headerMeta">Modalità turni fissi</div>
+  </header>
+
+  <!-- ══ TIMER STICKY ═══════════════════════════════════════ -->
+  <div class="timer-section" id="timerSection">
+    <div>
+      <div class="timer-label">TURNO IN CORSO</div>
+      <div class="timer-current-turn" id="timerTurnLabel">—</div>
+    </div>
+    <div style="position:relative">
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <div class="timer-progress-bg"><div class="timer-progress-fill" id="timerProgressFill" style="width:100%"></div></div>
+    </div>
+    <select class="timer-turn-select" id="timerTurnSelect"></select>
+    <button class="btn-timer" id="btnTimerStart">▶ AVVIA</button>
+    <button class="btn-timer" id="btnTimerNext" title="Segna come giocato e passa al prossimo">⏭ PROSSIMO</button>
+    <button class="btn-timer" id="btnTimerClose">✕ CHIUDI</button>
+  </div>
+
+  <!-- ══ PANNELLO CONFIGURAZIONE ═════════════════════════════ -->
+  <div class="config-panel">
+    <div class="config-header" id="cfgHeader">
+      <div class="config-header-title">⚙️ CONFIGURA TORNEO</div>
+      <span class="config-arrow" id="cfgArrow">▼</span>
+    </div>
+    <div class="config-body" id="cfgBody">
+
+      <div>
+        <div class="players-config-title">Modalità generazione turni</div>
+        <div class="mode-toggle" id="modeToggle">
+          <label><input type="radio" name="mode" value="time" checked> Per orario (turni fissi)</label>
+          <label><input type="radio" name="mode" value="partners"> Per partner (americana completa)</label>
+        </div>
+        <div id="modeTimeOptions" style="margin-top:.8rem">
+          <div class="settings-grid">
+            <div class="setting-item"><label class="setting-label" for="cfgStart">Orario inizio</label><input class="setting-input" type="time" id="cfgStart" value="21:00"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgEnd">Orario fine</label><input class="setting-input" type="time" id="cfgEnd" value="23:00"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgMatch">Durata partita (min)</label><input class="setting-input" type="number" id="cfgMatch" value="12" min="1" max="90"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgBreak">Pausa cambio (min)</label><input class="setting-input" type="number" id="cfgBreak" value="2" min="0" max="30"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgCourts">Campi</label><input class="setting-input" type="number" id="cfgCourts" value="2" min="1" max="4"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgGap">Gap max (Δ)</label><input class="setting-input" type="number" id="cfgGap" value="4" min="0" max="18"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgFinal">Turni finali</label><input class="setting-input" type="number" id="cfgFinal" value="1" min="0" max="10"></div>
+            <div class="setting-item">
+              <label class="setting-label" style="flex-direction:row;align-items:center;gap:.4rem;cursor:pointer">
+                <input type="checkbox" id="cfgSortLevel" style="accent-color:var(--green);width:15px;height:15px"> Ordina per livello crescente
+              </label>
+              <div style="font-size:.68rem;color:var(--muted);margin-top:.2rem">Partite di alto livello spostate alla fine</div>
+            </div>
+          </div>
+          <div style="margin-top:.6rem">
+            <div class="setting-toggle-row">
+              <label>
+                <input type="checkbox" id="cfgFixedFinal">
+                🏆 Imposta turno finale manualmente
+              </label>
+              <span style="font-size:.7rem;color:var(--muted)">&nbsp;— il generatore esclude quelle coppie dai turni precedenti</span>
+            </div>
+            <div class="final-editor" id="finalEditor" style="display:none">
+              <div class="final-editor-title">🏆 COMPOSIZIONE TURNO FINALE</div>
+              <div class="final-courts-grid" id="finalCourtsGrid"></div>
+              <div class="final-info-row">
+                <span class="final-pause-label">In pausa:</span>
+                <div class="final-pause-chips" id="finalPauseChips"></div>
+              </div>
+              <div class="final-warning" id="finalWarning"></div>
+            </div>
+          </div>
+        </div>
+        <div id="modePartnersOptions" style="display:none;margin-top:.8rem">
+          <div class="settings-grid">
+            <div class="setting-item"><label class="setting-label" for="cfgMatchP">Durata partita (min)</label><input class="setting-input" type="number" id="cfgMatchP" value="12" min="1" max="90"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgBreakP">Pausa cambio (min)</label><input class="setting-input" type="number" id="cfgBreakP" value="2" min="0" max="30"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgCourtsP">Campi</label><input class="setting-input" type="number" id="cfgCourtsP" value="2" min="1" max="4"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgGapP">Gap max (Δ)</label><input class="setting-input" type="number" id="cfgGapP" value="6" min="0" max="18"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgStartP">Orario inizio</label><input class="setting-input" type="time" id="cfgStartP" value="21:00"></div>
+            <div class="setting-item"><label class="setting-label" for="cfgPartnersTarget">Partner per giocatore</label><input class="setting-input" type="number" id="cfgPartnersTarget" value="9" min="1" max="20"></div>
+          </div>
+          <div class="partners-note" style="margin-top:.6rem">
+            ⓘ Crea turni finché ogni giocatore ha giocato con <strong id="targetNote">9</strong> partner distinti.
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabella giocatori -->
+      <div>
+        <div class="players-config-title">Giocatori &nbsp;·&nbsp; <span style="font-size:.72rem;color:var(--muted);font-family:'DM Sans',sans-serif;letter-spacing:0">livello 1–10 · attivo · mai in coppia con</span></div>
+        <div class="players-config-wrap">
+          <table class="players-config-table">
+            <thead><tr><th>#</th><th>Nome</th><th>Lv</th><th>On</th><th>Mai in coppia con</th><th></th></tr></thead>
+            <tbody id="playersBody"></tbody>
+          </table>
+        </div>
+        <button class="btn-add-player" id="btnAddPlayer">＋ Aggiungi giocatore</button>
+      </div>
+
+      <div class="stats-row" id="cfgStats"></div>
+      <div class="config-actions">
+        <button class="btn-generate" id="btnGenerate">🎲 GENERA PARTITE</button>
+        <button class="btn-export"   id="btnExport">⬇ ESPORTA JSON</button>
+        <button class="btn-import"   id="btnImport">⬆ IMPORTA JSON</button>
+        <input type="file" id="importFile" accept=".json">
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ STRIP GIOCATORI & LEGENDA ═══════════════════════════ -->
+  <div class="players-strip" id="playersStrip"></div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#00e676"></div>Pari (Δ=0)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffc107"></div>Δ=1</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff6d00"></div>Δ=2-3</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff4444"></div>Δ≥4</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#37474f"></div>In pausa</div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(0,230,118,.4);border:1px solid #00e676"></div>🆕 Nuova coppia</div>
+  </div>
+
+  <div class="info-box" id="infoBox"></div>
+
+  <div class="partner-progress-section" id="partnerProgressSection" style="display:none">
+    <div class="partner-progress-header">
+      <div class="partner-progress-title">📊 PROGRESSIONE PARTNER</div>
+      <div id="partnerProgressSummary" style="font-size:.78rem;color:var(--muted)"></div>
+    </div>
+    <div class="partner-progress-body" id="partnerProgressBody"></div>
+  </div>
+
+  <!-- ══ TOOLBAR TURNI ════════════════════════════════════════ -->
+  <div class="turns-toolbar" id="turnsToolbar" style="display:none">
+    <div class="turns-toolbar-title">TURNI <span style="color:var(--green)" id="turnsCount"></span></div>
+    <div class="drag-hint">⠿ Trascina &nbsp;·&nbsp; Clicca T# per spostare</div>
+    <button class="btn-sort-toggle" id="btnTimerOpen" title="Avvia il timer per il torneo in corso">
+      ⏱ TIMER
+    </button>
+    <button class="btn-sort-toggle" id="btnPrint" title="Stampa / Salva PDF">
+      🖨 STAMPA
+    </button>
+    <button class="btn-sort-toggle" id="btnSortLevel" title="Riordina i turni per livello crescente">
+      ↕ Livello
+    </button>
+    <button class="btn-sort-toggle" id="btnSortOrig" title="Ripristina ordine originale" style="display:none">
+      ↺ Ripristina
+    </button>
+  </div>
+
+  <!-- ══ LISTA TURNI ══════════════════════════════════════════ -->
+  <div class="turns-list" id="turns"></div>
+
+  <!-- ══ SEGNAPUNTI ══════════════════════════════════════════ -->
+  <div class="score-section">
+    <div class="section-title">SEGNAPUNTI <span>GAME</span></div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:1rem">Inserisci i game vinti per ciascuna squadra · la classifica si aggiorna automaticamente</p>
+    <table>
+      <thead>
+        <tr><th>T</th><th>Campo</th><th>Squadra 1</th><th>Game</th><th></th><th>Game</th><th>Squadra 2</th></tr>
+      </thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+    <div style="display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap;align-items:center">
+      <button class="btn-calc"  id="btnCalc">📊 CLASSIFICA</button>
+      <button class="btn-reset" id="btnReset">🗑 RESET</button>
+      <span class="save-indicator" id="saveInd">✓ azzerato</span>
+    </div>
+  </div>
+
+  <!-- ══ CLASSIFICA ══════════════════════════════════════════ -->
+  <div class="ranking-section">
+    <div class="section-title">CLASSIFICA <span>LIVE</span></div>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Giocatore</th><th>P</th><th>V</th><th>S</th><th>Game vinti</th><th>Avg/partita</th></tr>
+      </thead>
+      <tbody id="rankBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ══ STATISTICHE AVANZATE ════════════════════════════════ -->
+  <div class="stats-section" id="statsSection" style="display:none">
+    <div class="stats-header" id="statsHeader">
+      <div class="stats-header-title">📈 STATISTICHE AVANZATE</div>
+      <span style="color:var(--muted);font-size:.8rem" id="statsArrow">▼</span>
+    </div>
+    <div class="stats-body" id="statsBody">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:.85rem;letter-spacing:.1em;color:var(--muted);margin-bottom:.5rem">MATRICE PARTNER / AVVERSARI</div>
+      <div class="partner-matrix-wrap" id="matrixWrap"></div>
+    </div>
+  </div>
+
+</div><!-- fine .container -->
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════════════
+   STATO GLOBALE
+══════════════════════════════════════════════════════════ */
+const CL = 'ABCD';
+
+let PLR = [
+  { name:'Alessio', level:10, enabled:true, forbidden:['Simone'] },
+  { name:'Simone',  level:10, enabled:true, forbidden:['Alessio'] },
+  { name:'Fabiano', level:9,  enabled:true, forbidden:[] },
+  { name:'Marcello',level:7,  enabled:true, forbidden:[] },
+  { name:'Stefano', level:7,  enabled:true, forbidden:[] },
+  { name:'Fabio',   level:6,  enabled:true, forbidden:[] },
+  { name:'Mattia',  level:6,  enabled:true, forbidden:[] },
+  { name:'Rocco',   level:5,  enabled:true, forbidden:[] },
+  { name:'Marta',   level:5,  enabled:true, forbidden:[] },
+  { name:'Chiara',  level:3,  enabled:true, forbidden:[] }
+];
+
+let CFG = {
+  mode:'time', start:'21:00', end:'23:00', match:12, brk:2,
+  courts:2, gap:4, final:1, sortByLevel:false,
+  startP:'21:00', matchP:12, brkP:2, courtsP:2, gapP:6, partnersTarget:9,
+  fixedFinal:false, fixedFinalCourts:[]
+};
+
+let SCH        = [];
+let SCH_ORIG   = [];
+let partnerMap = {};
+let dragState  = { fromHandle:false };
+
+/* Timer state */
+let TIMER = {
+  running: false,
+  currentIdx: 0,     /* indice in SCH del turno in corso */
+  remaining: 0,      /* secondi rimanenti */
+  total: 0,          /* durata totale in secondi */
+  intervalId: null
+};
+
+/* Scores persistenti (turno_campo → [g1,g2]) */
+let SCORES = {};
+
+/* ══════════════════════════════════════════════════════════
+   UTILITY
+══════════════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+
+function toast(msg, col='var(--green)') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.borderColor = col;
+  t.style.color = col;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function hm2m(s)   { const [h,m]=(s||'00:00').split(':').map(Number); return h*60+m; }
+function m2hm(v)   { return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0'); }
+function tAdd(hm,m){ return m2hm(hm2m(hm)+m); }
+function s2ms(s)   { return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+
+function lvOf(n)   { const p=PLR.find(x=>x.name===n); return p?Number(p.level)||1:1; }
+function tlv(t)    { return lvOf(t[0])+lvOf(t[1]); }
+function pk(a,b)   { return a<b?a+'|'+b:b+'|'+a; }
+
+function isForbidden(a,b) {
+  const pa=PLR.find(x=>x.name===a), pb=PLR.find(x=>x.name===b);
+  return !!((pa&&(pa.forbidden||[]).includes(b))||(pb&&(pb.forbidden||[]).includes(a)));
+}
+
+function gapCls(g) { return g===0?'gap-0':g===1?'gap-1':g<=3?'gap-2':'gap-high'; }
+
+function chipCol(lv) {
+  const m={10:['#ff1744','#fff'],9:['#ff6d00','#fff'],8:['#d500f9','#fff'],
+           7:['#ffc107','#000'],6:['#64dd17','#000'],5:['#29b6f6','#000'],
+           4:['#1565c0','#fff'],3:['#5a7a62','#fff'],2:['#616161','#fff'],1:['#bdbdbd','#000']};
+  return m[Math.max(1,Math.min(10,Number(lv)||1))]||m[1];
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function active() { return PLR.filter(p=>p.enabled&&String(p.name).trim()); }
+
+function shuffled(a) {
+  const b=[...a];
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  return b;
+}
+
+function recalcTimes() {
+  const isTime=CFG.mode==='time';
+  const matchMin=isTime?CFG.match:CFG.matchP;
+  const brkMin=isTime?CFG.brk:CFG.brkP;
+  const startHm=isTime?CFG.start:CFG.startP;
+  const slot=matchMin+brkMin;
+  SCH.forEach((s,idx)=>{
+    const e=idx*slot;
+    s.time=tAdd(startHm,e)+'–'+tAdd(startHm,e+matchMin);
+  });
+}
+
+/* Legge uno score dalla tabella o da SCORES cache */
+function getScore(turn, courtLetter, team) {
+  const key = turn+'_'+courtLetter+'_'+team;
+  const el  = $(key);
+  if (el) return +el.value || 0;
+  return SCORES[key] || 0;
+}
+
+/* Scrive uno score nella cache SCORES */
+function setScore(turn, courtLetter, team, val) {
+  SCORES[turn+'_'+courtLetter+'_'+team] = val;
+}
+
+/* ══════════════════════════════════════════════════════════
+   TIMER
+══════════════════════════════════════════════════════════ */
+function timerMatchMin() { return CFG.mode==='time'?CFG.match:CFG.matchP; }
+
+function timerOpen() {
+  if (!SCH.length) return;
+  $('timerSection').classList.add('visible');
+  timerPopulateSelect();
+  /* Imposta il primo turno non ancora giocato */
+  const firstNotPlayed = SCH.findIndex(s => !s.played);
+  TIMER.currentIdx = firstNotPlayed >= 0 ? firstNotPlayed : 0;
+  $('timerTurnSelect').value = TIMER.currentIdx;
+  timerLoadTurn(TIMER.currentIdx);
+  $('timerSection').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function timerPopulateSelect() {
+  const sel = $('timerTurnSelect');
+  sel.innerHTML = '';
+  SCH.forEach((s,i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = `T${s.turn}  ${s.time}`;
+    sel.appendChild(o);
+  });
+}
+
+function timerLoadTurn(idx) {
+  TIMER.currentIdx = idx;
+  const s = SCH[idx];
+  if (!s) return;
+  const courts = CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  /* Descrizione turno */
+  let desc = '';
+  for (let i=0; i<courts; i++) {
+    const c = s['c'+CL[i]]; if(!c) continue;
+    desc += `Campo ${CL[i]}: ${c.t1.join('+')} vs ${c.t2.join('+')}  `;
+  }
+  $('timerTurnLabel').textContent = desc.trim();
+  TIMER.total     = timerMatchMin() * 60;
+  TIMER.remaining = TIMER.total;
+  timerUpdateDisplay();
+  /* Highlight nel tabellone */
+  document.querySelectorAll('.turn-card').forEach((c,i) => {
+    c.classList.toggle('current-turn', i === idx);
+    c.classList.toggle('played', !!SCH[i].played && i !== idx);
+  });
+  /* Scroll alla card */
+  const cards = document.querySelectorAll('.turn-card');
+  if (cards[idx]) cards[idx].scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function timerUpdateDisplay() {
+  const d = $('timerDisplay');
+  const p = $('timerProgressFill');
+  d.textContent = s2ms(TIMER.remaining);
+  const pct = TIMER.total > 0 ? (TIMER.remaining / TIMER.total) * 100 : 0;
+  p.style.width = pct + '%';
+  const ratio = TIMER.remaining / TIMER.total;
+  if (ratio > 0.4) {
+    d.className = 'timer-display';
+    p.style.background = 'var(--green)';
+  } else if (ratio > 0.15) {
+    d.className = 'timer-display warn';
+    p.style.background = 'var(--gold)';
+  } else {
+    d.className = 'timer-display danger';
+    p.style.background = 'var(--red)';
+  }
+}
+
+function timerStart() {
+  if (TIMER.running) {
+    /* Pausa */
+    clearInterval(TIMER.intervalId);
+    TIMER.running = false;
+    $('btnTimerStart').textContent = '▶ RIPRENDI';
+    $('btnTimerStart').classList.remove('running');
+  } else {
+    TIMER.running = true;
+    $('btnTimerStart').textContent = '⏸ PAUSA';
+    $('btnTimerStart').classList.add('running');
+    TIMER.intervalId = setInterval(() => {
+      if (TIMER.remaining <= 0) {
+        clearInterval(TIMER.intervalId);
+        TIMER.running = false;
+        $('btnTimerStart').textContent = '▶ AVVIA';
+        $('btnTimerStart').classList.remove('running');
+        toast('⏰ Tempo scaduto! Turno T'+(TIMER.currentIdx+1), 'var(--gold)');
+        /* Suono (se supportato) */
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          [0,0.15,0.3].forEach(t => {
+            const o=ctx.createOscillator(), g=ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value = 880; g.gain.value = 0.3;
+            o.start(ctx.currentTime+t); o.stop(ctx.currentTime+t+0.12);
+          });
+        } catch(e) {}
+      } else {
+        TIMER.remaining--;
+        timerUpdateDisplay();
+      }
+    }, 1000);
+  }
+}
+
+function timerNext() {
+  /* Segna il turno corrente come giocato */
+  if (SCH[TIMER.currentIdx]) SCH[TIMER.currentIdx].played = true;
+  clearInterval(TIMER.intervalId);
+  TIMER.running = false;
+  $('btnTimerStart').textContent = '▶ AVVIA';
+  $('btnTimerStart').classList.remove('running');
+  /* Vai al prossimo */
+  const nextIdx = TIMER.currentIdx + 1;
+  if (nextIdx >= SCH.length) {
+    toast('🏆 Tutti i turni completati!');
+    $('timerSection').classList.remove('visible');
+    renderTurns();
+    return;
+  }
+  $('timerTurnSelect').value = nextIdx;
+  timerLoadTurn(nextIdx);
+  renderTurns();
+  toast(`✓ Turno T${SCH[TIMER.currentIdx-1]?.turn} giocato → T${SCH[nextIdx].turn}`);
+}
+
+function timerClose() {
+  clearInterval(TIMER.intervalId);
+  TIMER.running = false;
+  $('timerSection').classList.remove('visible');
+  $('btnTimerStart').textContent = '▶ AVVIA';
+  $('btnTimerStart').classList.remove('running');
+}
+
+/* ══════════════════════════════════════════════════════════
+   DRAG & DROP
+══════════════════════════════════════════════════════════ */
+function onDragStart(e,idx) {
+  dragState.sourceIdx=idx;
+  e.dataTransfer.effectAllowed='move';
+  setTimeout(()=>{
+    const cards=$('turns').querySelectorAll('.turn-card');
+    if(cards[idx]) cards[idx].classList.add('dragging');
+  },0);
+}
+
+function onDragOver(e,idx) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect='move';
+  if(dragState.sourceIdx===idx) return;
+  const rect=e.currentTarget.getBoundingClientRect();
+  const isTop=e.clientY<rect.top+rect.height/2;
+  $('turns').querySelectorAll('.turn-card').forEach(c=>c.classList.remove('drag-over-top','drag-over-bottom'));
+  e.currentTarget.classList.add(isTop?'drag-over-top':'drag-over-bottom');
+  dragState.targetIdx=idx; dragState.targetIsTop=isTop;
+}
+
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over-top','drag-over-bottom'); }
+
+function onDrop(e,idx) {
+  e.preventDefault();
+  const from=dragState.sourceIdx;
+  if(from===undefined||from===idx) return cleanupDrag();
+  const rect=e.currentTarget.getBoundingClientRect();
+  const isTop=e.clientY<rect.top+rect.height/2;
+  let insertAt=isTop?idx:idx+1;
+  if(from<insertAt) insertAt--;
+  const moved=SCH.splice(from,1)[0];
+  SCH.splice(insertAt,0,moved);
+  SCH.forEach((s,i)=>{s.turn=i+1;});
+  recalcTimes(); cleanupDrag(); renderTurns(); renderScore(); calcRanking();
+  showSortButtons(true);
+  toast('✓ Turno spostato');
+}
+
+function onDragEnd() { cleanupDrag(); }
+
+function cleanupDrag() {
+  $('turns').querySelectorAll('.turn-card').forEach(c=>c.classList.remove('dragging','drag-over-top','drag-over-bottom'));
+  dragState={fromHandle:false};
+}
+
+/* ══════════════════════════════════════════════════════════
+   EDIT INLINE NUMERO TURNO
+══════════════════════════════════════════════════════════ */
+function startTurnNumEdit(e,idx) {
+  e.stopPropagation();
+  const wrap=e.currentTarget.closest('.turn-num-wrap');
+  const label=wrap.querySelector('.turn-num');
+  const tooltip=wrap.querySelector('.turn-num-tooltip');
+  const input=document.createElement('input');
+  input.type='number'; input.className='turn-num-input';
+  input.value=SCH[idx].turn; input.min=1; input.max=SCH.length;
+  label.style.display='none';
+  if(tooltip) tooltip.style.display='none';
+  wrap.appendChild(input); input.focus(); input.select();
+  let committed=false;
+  function commit(cancelled) {
+    if(committed) return; committed=true;
+    const rawVal=parseInt(input.value);
+    const newPos=cancelled?idx+1:Math.max(1,Math.min(SCH.length,isNaN(rawVal)?idx+1:rawVal));
+    if(input.parentNode===wrap) input.remove();
+    label.style.display='';
+    if(tooltip) tooltip.style.display='';
+    if(newPos-1===idx) return;
+    const moved=SCH.splice(idx,1)[0];
+    const insertAt=newPos-1>idx?newPos-2:newPos-1;
+    SCH.splice(insertAt,0,moved);
+    SCH.forEach((s,i)=>{s.turn=i+1;});
+    recalcTimes(); renderTurns(); renderScore(); calcRanking();
+    showSortButtons(true);
+    toast(`✓ Turno spostato alla posizione ${newPos}`);
+  }
+  input.addEventListener('keydown',ev=>{
+    if(ev.key==='Enter'){ev.preventDefault();commit(false);}
+    if(ev.key==='Escape'){ev.preventDefault();commit(true);}
+  });
+  input.addEventListener('blur',()=>commit(false));
+}
+
+/* ══════════════════════════════════════════════════════════
+   EDIT INLINE GIOCATORE NEL TURNO
+   Click sul nome → dropdown con tutti i giocatori attivi
+══════════════════════════════════════════════════════════ */
+function startPlayerEdit(e, turnIdx, courtLetter, teamKey, playerPos) {
+  e.stopPropagation();
+  const span = e.currentTarget;
+  const currentName = span.textContent;
+  const names = active().map(p => p.name);
+
+  const sel = document.createElement('select');
+  sel.className = 'player-name-select';
+  names.forEach(n => {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    if (n === currentName) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  span.style.display = 'none';
+  span.parentNode.insertBefore(sel, span);
+  sel.focus();
+
+  let committed = false;
+  function commit() {
+    if (committed) return; committed = true;
+    const chosen = sel.value;
+    sel.remove();
+    span.style.display = '';
+
+    if (chosen === currentName) return;
+
+    /* Aggiorna SCH */
+    const court = SCH[turnIdx]['c' + courtLetter];
+    if (!court) return;
+    const team  = court[teamKey];
+    if (playerPos === 0) team[0] = chosen;
+    else                 team[1] = chosen;
+
+    renderTurns(); renderScore(); calcRanking();
+    toast(`✓ ${currentName} → ${chosen}`);
+  }
+
+  sel.addEventListener('change', commit);
+  sel.addEventListener('blur', commit);
+  sel.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter')  { ev.preventDefault(); commit(); }
+    if (ev.key === 'Escape') { committed=true; sel.remove(); span.style.display=''; }
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   ORDINAMENTO PER LIVELLO
+══════════════════════════════════════════════════════════ */
+function turnScore(s) {
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  let sumLv=0,cntLv=0,sumGap=0,cntGap=0;
+  for(let i=0;i<courts;i++){
+    const c=s['c'+CL[i]]; if(!c) continue;
+    [...c.t1,...c.t2].forEach(n=>{sumLv+=lvOf(n);cntLv++;});
+    sumGap+=Math.abs(tlv(c.t1)-tlv(c.t2)); cntGap++;
+  }
+  const avgLv=cntLv>0?sumLv/cntLv:0;
+  const avgGap=cntGap>0?sumGap/cntGap:0;
+  return avgLv*10+(20-avgGap)*2;
+}
+
+function applySortByLevel() {
+  const fixed=SCH.filter(s=>s.fixedByUser);
+  const sortable=SCH.filter(s=>!s.fixedByUser);
+  sortable.sort((a,b)=>turnScore(a)-turnScore(b));
+  SCH=[...sortable,...fixed];
+  SCH.forEach((s,idx)=>{s.turn=idx+1; if(!s.fixedByUser) s.final=false;});
+  recalcTimes();
+  if(!fixed.length){
+    const f=CFG.mode==='time'?Math.max(0,CFG.final):0;
+    for(let i=Math.max(0,SCH.length-f);i<SCH.length;i++) SCH[i].final=true;
+  }
+  SCH.forEach(s=>{s.levelScore=turnScore(s);});
+}
+
+function showSortButtons(hasManual) {
+  $('btnSortOrig').style.display=hasManual?'':'none';
+}
+
+/* ══════════════════════════════════════════════════════════
+   GENERATORE CAMPI (invariato da v9)
+══════════════════════════════════════════════════════════ */
+function findCourts(turnP,pc,vc,courts,maxGap,uncov,attempts=200) {
+  let best=null,bScore=Infinity;
+  for(let att=0;att<attempts;att++){
+    const pool=att===0?[...turnP]:shuffled(turnP);
+    const asgn=[]; let score=0,ok=true; const used=new Set();
+    for(let c=0;c<courts&&ok;c++){
+      const rem=pool.filter(p=>!used.has(p));
+      const vp=[];
+      for(let i=0;i<rem.length;i++)
+        for(let j=i+1;j<rem.length;j++)
+          if(!isForbidden(rem[i],rem[j])) vp.push([rem[i],rem[j]]);
+      if(vp.length<2){ok=false;break;}
+      let bs=Infinity,bt1=null,bt2=null,bg=0;
+      for(let pi=0;pi<vp.length;pi++){
+        const t1=vp[pi];
+        for(let pj=pi+1;pj<vp.length;pj++){
+          const t2=vp[pj];
+          if(new Set([...t1,...t2]).size<4) continue;
+          const gap=Math.abs(tlv(t1)-tlv(t2));
+          if(gap>maxGap) continue;
+          const k1=pk(t1[0],t1[1]),k2=pk(t2[0],t2[1]);
+          let s=gap*15;
+          s-=((uncov&&uncov.has(k1))?600:0)+((uncov&&uncov.has(k2))?600:0);
+          s+=(pc.get(k1)||0)*300+(pc.get(k2)||0)*300;
+          for(const a of t1) for(const b of t2) s+=(vc.get(pk(a,b))||0)*10;
+          if(s<bs){bs=s;bt1=[...t1];bt2=[...t2];bg=gap;}
+        }
+      }
+      if(!bt1){ok=false;break;}
+      score+=bs;
+      asgn.push({t1:bt1,t2:bt2,gap:bg});
+      bt1.forEach(p=>used.add(p)); bt2.forEach(p=>used.add(p));
+    }
+    if(ok&&asgn.length===courts&&score<bScore){
+      bScore=score; best=asgn;
+      if(bScore<=-400) break;
+    }
+  }
+  return best;
+}
+
+/* ══════════════════════════════════════════════════════════
+   GENERATORE MODALITÀ ORARIO
+══════════════════════════════════════════════════════════ */
+function generateByTime() {
+  const courts=CFG.courts,per=courts*4;
+  const players=active();
+  if(players.length<per) return{ok:false,msg:`Con ${courts} campi servono almeno ${per} giocatori attivi.`};
+  if(hm2m(CFG.end)<=hm2m(CFG.start)) return{ok:false,msg:"Orario fine deve essere dopo l'inizio."};
+  const avail=hm2m(CFG.end)-hm2m(CFG.start);
+  const slot=CFG.match+CFG.brk;
+  const maxT=Math.max(1,Math.floor((avail+CFG.brk)/slot));
+  const pc=new Map(),vc=new Map();
+  const partners={}; players.forEach(p=>{partners[p.name]=new Set();});
+  let lastP=new Set(),result=[];
+  if(CFG.fixedFinal&&CFG.fixedFinalCourts.length){
+    CFG.fixedFinalCourts.forEach(({t1,t2})=>{
+      [pk(t1[0],t1[1]),pk(t2[0],t2[1])].forEach(k=>pc.set(k,(pc.get(k)||0)+1));
+    });
+  }
+  for(let turn=1;turn<=maxT;turn++){
+    const pauseN=Math.max(0,players.length-per);
+    const sp=[...players].sort((a,b)=>{
+      const as=(lastP.has(a.name)?5000:0)+(partners[a.name].size*-2);
+      const bs=(lastP.has(b.name)?5000:0)+(partners[b.name].size*-2);
+      return as-bs;
+    });
+    const rest=sp.slice(0,pauseN).map(p=>p.name);
+    const turnP=players.filter(p=>!rest.includes(p.name)).map(p=>p.name);
+    const asgn=findCourts(turnP,pc,vc,courts,CFG.gap,null,250);
+    if(!asgn) return{ok:false,msg:`Impossibile generare turno ${turn}. Aumenta il gap massimo.`};
+    asgn.forEach(m=>{
+      const k1=pk(m.t1[0],m.t1[1]),k2=pk(m.t2[0],m.t2[1]);
+      pc.set(k1,(pc.get(k1)||0)+1); pc.set(k2,(pc.get(k2)||0)+1);
+      partners[m.t1[0]].add(m.t1[1]); partners[m.t1[1]].add(m.t1[0]);
+      partners[m.t2[0]].add(m.t2[1]); partners[m.t2[1]].add(m.t2[0]);
+      for(const a of m.t1) for(const b of m.t2){const k=pk(a,b);vc.set(k,(vc.get(k)||0)+1);}
+    });
+    lastP=new Set(rest);
+    const elapsed=(turn-1)*slot;
+    const avg=[...turnP].reduce((s,n)=>s+lvOf(n),0)/turnP.length;
+    const row={turn,time:tAdd(CFG.start,elapsed)+'–'+tAdd(CFG.start,elapsed+CFG.match),rest,avg,final:false};
+    asgn.forEach((m,i)=>row['c'+CL[i]]=m);
+    result.push(row);
+  }
+  if(CFG.fixedFinal&&CFG.fixedFinalCourts.length){
+    const slot2=CFG.match+CFG.brk;
+    const elapsed=result.length*slot2;
+    const inField=CFG.fixedFinalCourts.flatMap(({t1,t2})=>[...t1,...t2]);
+    const rest=players.map(p=>p.name).filter(n=>!inField.includes(n));
+    const avg=inField.reduce((s,n)=>s+lvOf(n),0)/inField.length;
+    result.forEach(r=>r.final=false);
+    const row={turn:result.length+1,time:tAdd(CFG.start,elapsed)+'–'+tAdd(CFG.start,elapsed+CFG.match),rest,avg,final:true,fixedByUser:true};
+    CFG.fixedFinalCourts.forEach((m,i)=>row['c'+CL[i]]=m);
+    result.push(row);
+  } else {
+    const f=Math.max(0,CFG.final);
+    for(let i=Math.max(0,result.length-f);i<result.length;i++) result[i].final=true;
+  }
+  return{ok:true,schedule:result,partners};
+}
+
+/* ══════════════════════════════════════════════════════════
+   GENERATORE MODALITÀ PARTNER
+══════════════════════════════════════════════════════════ */
+function generateByPartners() {
+  const courts=CFG.courtsP,per=courts*4;
+  const players=active();
+  if(players.length<per) return{ok:false,msg:`Con ${courts} campi servono almeno ${per} giocatori attivi.`};
+  const names=players.map(p=>p.name);
+  const target=CFG.partnersTarget;
+  const possible={}; names.forEach(n=>{possible[n]=names.filter(q=>q!==n&&!isForbidden(n,q));});
+  const req={}; names.forEach(n=>{req[n]=Math.min(target,possible[n].length);});
+  const partners={}; names.forEach(n=>{partners[n]=new Set();});
+  const pc=new Map(),vc=new Map();
+  let lastP=new Set(),result=[];
+  const MAX_TURNS=120;
+  if(CFG.fixedFinal&&CFG.fixedFinalCourts.length){
+    CFG.fixedFinalCourts.forEach(({t1,t2})=>{
+      [pk(t1[0],t1[1]),pk(t2[0],t2[1])].forEach(k=>pc.set(k,(pc.get(k)||0)+1));
+    });
+  }
+  for(let turn=1;turn<=MAX_TURNS;turn++){
+    if(names.every(n=>partners[n].size>=req[n])) break;
+    const uncov=new Set();
+    for(const n of names){
+      if(partners[n].size>=req[n]) continue;
+      for(const q of possible[n]){
+        if(!partners[n].has(q)&&partners[q].size<req[q]&&(pc.get(pk(n,q))||0)===0)
+          uncov.add(pk(n,q));
+      }
+    }
+    const pauseN=Math.max(0,players.length-per);
+    const sp=[...players].sort((a,b)=>{
+      const done=n=>(partners[n].size>=req[n]?1:0);
+      const score=n=>(lastP.has(n)?5000:0)-done(n)*2000+partners[n].size;
+      return score(a.name)-score(b.name);
+    });
+    const rest=sp.slice(0,pauseN).map(p=>p.name);
+    const turnP=players.filter(p=>!rest.includes(p.name)).map(p=>p.name);
+    const asgn=findCourts(turnP,pc,vc,courts,CFG.gapP,uncov,200);
+    if(!asgn) return{ok:false,msg:`Impossibile generare turno ${turn}. Aumenta il gap massimo.`};
+    const newPairs=new Set();
+    asgn.forEach(m=>{
+      const k1=pk(m.t1[0],m.t1[1]),k2=pk(m.t2[0],m.t2[1]);
+      if((pc.get(k1)||0)===0) newPairs.add(k1);
+      if((pc.get(k2)||0)===0) newPairs.add(k2);
+      pc.set(k1,(pc.get(k1)||0)+1); pc.set(k2,(pc.get(k2)||0)+1);
+      partners[m.t1[0]].add(m.t1[1]); partners[m.t1[1]].add(m.t1[0]);
+      partners[m.t2[0]].add(m.t2[1]); partners[m.t2[1]].add(m.t2[0]);
+      for(const a of m.t1) for(const b of m.t2){const k=pk(a,b);vc.set(k,(vc.get(k)||0)+1);}
+    });
+    lastP=new Set(rest);
+    const elapsed=(turn-1)*(CFG.matchP+CFG.brkP);
+    const avg=turnP.reduce((s,n)=>s+lvOf(n),0)/turnP.length;
+    const row={turn,time:tAdd(CFG.startP,elapsed)+'–'+tAdd(CFG.startP,elapsed+CFG.matchP),rest,avg,final:false,newPairs};
+    asgn.forEach((m,i)=>row['c'+CL[i]]=m);
+    result.push(row);
+  }
+  if(CFG.fixedFinal&&CFG.fixedFinalCourts.length){
+    const slot2=CFG.matchP+CFG.brkP;
+    const elapsed=result.length*slot2;
+    const inField=CFG.fixedFinalCourts.flatMap(({t1,t2})=>[...t1,...t2]);
+    const rest=players.map(p=>p.name).filter(n=>!inField.includes(n));
+    const avg=inField.reduce((s,n)=>s+lvOf(n),0)/inField.length;
+    result.forEach(r=>r.final=false);
+    const row={turn:result.length+1,time:tAdd(CFG.startP,elapsed)+'–'+tAdd(CFG.startP,elapsed+CFG.matchP),rest,avg,final:true,fixedByUser:true,newPairs:new Set()};
+    CFG.fixedFinalCourts.forEach((m,i)=>row['c'+CL[i]]=m);
+    result.push(row);
+  }
+  return{ok:true,schedule:result,partners,req,possible};
+}
+
+/* ══════════════════════════════════════════════════════════
+   LEGGI / SINCRONIZZA CFG
+══════════════════════════════════════════════════════════ */
+function readCfg() {
+  CFG.mode=document.querySelector('input[name=mode]:checked')?.value||'time';
+  CFG.start=$('cfgStart').value; CFG.end=$('cfgEnd').value;
+  CFG.match=+$('cfgMatch').value; CFG.brk=+$('cfgBreak').value;
+  CFG.courts=+$('cfgCourts').value; CFG.gap=+$('cfgGap').value;
+  CFG.final=+$('cfgFinal').value;
+  CFG.startP=$('cfgStartP').value; CFG.matchP=+$('cfgMatchP').value;
+  CFG.brkP=+$('cfgBreakP').value; CFG.courtsP=+$('cfgCourtsP').value;
+  CFG.gapP=+$('cfgGapP').value; CFG.partnersTarget=+$('cfgPartnersTarget').value;
+  CFG.sortByLevel=!!$('cfgSortLevel').checked;
+  CFG.fixedFinal=!!$('cfgFixedFinal').checked;
+  CFG.fixedFinalCourts=[];
+  if(CFG.fixedFinal){
+    const nc=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+    for(let i=0;i<nc;i++){
+      const g=sl=>$('ff_'+CL[i]+'_'+sl)?.value||'';
+      CFG.fixedFinalCourts.push({t1:[g('t1a'),g('t1b')],t2:[g('t2a'),g('t2b')]});
+    }
+  }
+}
+
+function syncCfgInputs() {
+  document.querySelectorAll('input[name=mode]').forEach(r=>{r.checked=r.value===CFG.mode;});
+  $('cfgStart').value=CFG.start; $('cfgEnd').value=CFG.end;
+  $('cfgMatch').value=CFG.match; $('cfgBreak').value=CFG.brk;
+  $('cfgCourts').value=CFG.courts; $('cfgGap').value=CFG.gap;
+  $('cfgFinal').value=CFG.final; $('cfgStartP').value=CFG.startP;
+  $('cfgMatchP').value=CFG.matchP; $('cfgBreakP').value=CFG.brkP;
+  $('cfgCourtsP').value=CFG.courtsP; $('cfgGapP').value=CFG.gapP;
+  $('cfgPartnersTarget').value=CFG.partnersTarget;
+  $('cfgSortLevel').checked=!!CFG.sortByLevel;
+  $('cfgFixedFinal').checked=!!CFG.fixedFinal;
+  updateModeUI(); updateStats();
+}
+
+function updateModeUI() {
+  const m=document.querySelector('input[name=mode]:checked')?.value||'time';
+  $('modeTimeOptions').style.display=m==='time'?'block':'none';
+  $('modePartnersOptions').style.display=m==='partners'?'block':'none';
+  document.querySelectorAll('#modeToggle label').forEach(l=>{
+    l.classList.toggle('active-mode',l.querySelector('input').checked);
+  });
+  $('targetNote').textContent=$('cfgPartnersTarget').value||9;
+}
+
+function updateStats() {
+  const n=active().length;
+  const m=document.querySelector('input[name=mode]:checked')?.value||'time';
+  const courts=+(m==='time'?$('cfgCourts'):$('cfgCourtsP')).value||CFG.courts;
+  const per=courts*4, pauseN=Math.max(0,n-per);
+  let extra='';
+  if(m==='time'){
+    const avail=hm2m($('cfgEnd').value||CFG.end)-hm2m($('cfgStart').value||CFG.start);
+    const slot=(+$('cfgMatch').value||CFG.match)+(+$('cfgBreak').value||CFG.brk);
+    const maxT=avail>0?Math.max(1,Math.floor((avail+(+$('cfgBreak').value||CFG.brk))/slot)):0;
+    extra=`<div class="stat-chip">Turni max: <strong>${maxT}</strong></div>`;
+  } else {
+    extra=`<div class="stat-chip">Target: <strong>${$('cfgPartnersTarget').value||9} partner/giocatore</strong></div>`;
+  }
+  $('cfgStats').innerHTML=`<div class="stat-chip">Giocatori: <strong>${n}</strong></div>`+
+    `<div class="stat-chip">In pausa/turno: <strong>${pauseN}</strong></div>`+extra;
+}
+
+/* ══════════════════════════════════════════════════════════
+   TURNO FINALE FISSO (renderFixedFinalEditor)
+══════════════════════════════════════════════════════════ */
+function renderFixedFinalEditor() {
+  const show=!!$('cfgFixedFinal').checked;
+  $('finalEditor').style.display=show?'':'none';
+  if(!show) return;
+  const m=document.querySelector('input[name=mode]:checked')?.value||'time';
+  const nc=+(m==='time'?$('cfgCourts'):$('cfgCourtsP')).value||2;
+  const names=['—',...active().map(p=>p.name)];
+  const grid=$('finalCourtsGrid');
+  grid.innerHTML='';
+  for(let ci=0;ci<nc;ci++){
+    const ltr=CL[ci];
+    const bl=document.createElement('div');
+    bl.className='final-court-block';
+    const mk=(sl,lbl)=>{
+      const opts=names.map(n=>`<option value="${esc(n)}"${n==='—'?' selected':''}>${esc(n)}</option>`).join('');
+      return `<select class="final-select" id="ff_${ltr}_${sl}"><option value="">— ${lbl} —</option>${opts}</select>`;
+    };
+    bl.innerHTML=`<div class="final-court-label">Campo ${ltr}</div>`+
+      `<div class="final-team-row"><span class="final-team-label">T1</span>${mk('t1a','Gioc. 1')}<span class="final-vs">+</span>${mk('t1b','Gioc. 2')}</div>`+
+      `<div class="final-team-row"><span style="color:var(--muted);font-size:.65rem;padding:0 .2rem">VS</span></div>`+
+      `<div class="final-team-row"><span class="final-team-label">T2</span>${mk('t2a','Gioc. 3')}<span class="final-vs">+</span>${mk('t2b','Gioc. 4')}</div>`+
+      `<div id="ff_${ltr}_lv" style="margin-top:.35rem"></div>`;
+    grid.appendChild(bl);
+  }
+  grid.querySelectorAll('.final-select').forEach(sel=>sel.addEventListener('change',updateFinalInfo));
+  updateFinalInfo();
+}
+
+function updateFinalInfo() {
+  const courts=$('finalCourtsGrid')?.querySelectorAll('.final-court-block').length||0;
+  const names=active().map(p=>p.name);
+  const used=new Set(),warn=[];
+  for(let c=0;c<courts;c++){
+    const ltr=CL[c];
+    const v=['t1a','t1b','t2a','t2b'].map(sl=>$('ff_'+ltr+'_'+sl)?.value||'');
+    const fil=v.filter(Boolean);
+    if(new Set(fil).size<fil.length) warn.push('Campo '+ltr+': stesso giocatore due volte');
+    if(v[0]&&v[1]&&isForbidden(v[0],v[1])) warn.push('Campo '+ltr+' T1: coppia vietata');
+    if(v[2]&&v[3]&&isForbidden(v[2],v[3])) warn.push('Campo '+ltr+' T2: coppia vietata');
+    fil.forEach(n=>used.add(n));
+    const lvEl=$('ff_'+ltr+'_lv');
+    if(lvEl&&v[0]&&v[1]&&v[2]&&v[3]){
+      const lv1=lvOf(v[0])+lvOf(v[1]),lv2=lvOf(v[2])+lvOf(v[3]);
+      lvEl.innerHTML=`<span class="final-lv-pill">Δ${Math.abs(lv1-lv2)} · ${lv1} vs ${lv2} · avg ${((lv1+lv2)/2).toFixed(1)}</span>`;
+    } else if(lvEl) lvEl.innerHTML='';
+  }
+  const allV=[];
+  for(let c=0;c<courts;c++) ['t1a','t1b','t2a','t2b'].forEach(sl=>{const v=$('ff_'+CL[c]+'_'+sl)?.value; if(v) allV.push(v);});
+  if(new Set(allV).size<allV.length&&warn.length===0) warn.push('Stesso giocatore in più campi');
+  const pc=$('finalPauseChips');
+  if(pc){
+    const paused=names.filter(n=>!used.has(n));
+    pc.innerHTML=paused.length?paused.map(n=>`<span class="final-pause-chip">⏸ ${esc(n)}</span>`).join(''):`<span style="font-size:.7rem;color:var(--green)">Tutti in campo ✓</span>`;
+  }
+  const wEl=$('finalWarning');
+  if(wEl) wEl.textContent=warn.join(' · ');
+}
+
+/* ══════════════════════════════════════════════════════════
+   GENERA PARTITE
+══════════════════════════════════════════════════════════ */
+function doGenerate() {
+  readCfg();
+  if(CFG.fixedFinal){
+    const nc=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+    const allN=[];
+    for(let i=0;i<nc;i++){
+      const fc=CFG.fixedFinalCourts[i]||{};
+      const t1=fc.t1||[],t2=fc.t2||[];
+      if(!t1[0]||!t1[1]||!t2[0]||!t2[1]) return toast('✗ Campo '+CL[i]+' finale incompleto','var(--red)');
+      if(isForbidden(t1[0],t1[1])) return toast('✗ Campo '+CL[i]+' T1: coppia vietata','var(--red)');
+      if(isForbidden(t2[0],t2[1])) return toast('✗ Campo '+CL[i]+' T2: coppia vietata','var(--red)');
+      allN.push(...t1,...t2);
+    }
+    if(new Set(allN).size<allN.length) return toast('✗ Stesso giocatore in più campi nel finale','var(--red)');
+  }
+  const res=CFG.mode==='time'?generateByTime():generateByPartners();
+  if(!res.ok){toast('✗ '+res.msg,'var(--red)'); return;}
+  SCH=res.schedule; SCH_ORIG=[];
+  SCORES={};
+  partnerMap=res.partners?{partners:res.partners,req:res.req,possible:res.possible}:{};
+  if(CFG.sortByLevel) applySortByLevel();
+  renderAll(); showSortButtons(false);
+  $('cfgBody').classList.remove('open');
+  $('cfgArrow').classList.remove('open');
+  toast(CFG.mode==='partners'?`✓ ${SCH.length} turni · target partner raggiunto`:`✓ ${SCH.length} turni generati`);
+  setTimeout(()=>$('turns').scrollIntoView({behavior:'smooth',block:'start'}),300);
+}
+
+/* ══════════════════════════════════════════════════════════
+   EXPORT / IMPORT JSON
+══════════════════════════════════════════════════════════ */
+function exportJSON() {
+  /* Leggi tutti gli score dalla tabella prima di esportare */
+  SCH.forEach(s=>{
+    const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+    for(let i=0;i<courts;i++){
+      const c=s['c'+CL[i]]; if(!c) continue;
+      const v1=+($(s.turn+'_'+CL[i]+'_1')?.value||0);
+      const v2=+($(s.turn+'_'+CL[i]+'_2')?.value||0);
+      setScore(s.turn,CL[i],1,v1); setScore(s.turn,CL[i],2,v2);
+    }
+  });
+  const blob=new Blob([JSON.stringify({players:PLR,settings:CFG,schedule:SCH,scores:SCORES},null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='torneo-padel.json'; a.click();
+  URL.revokeObjectURL(a.href);
+  toast('✓ Esportato con punteggi');
+}
+
+function importJSON(file) {
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(d.players) PLR=d.players;
+      if(d.settings){CFG=d.settings; syncCfgInputs();}
+      renderPlayersTable();
+      if(Array.isArray(d.schedule)&&d.schedule.length){
+        SCH=d.schedule;
+        SCORES=d.scores||{};
+        renderAll(); showSortButtons(false);
+      }
+      toast('✓ Importato');
+    }catch(e){toast('✗ JSON non valido','var(--red)');}
+  };
+  r.readAsText(file);
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER — tabella giocatori configurazione
+══════════════════════════════════════════════════════════ */
+function renderPlayersTable() {
+  const tb=$('playersBody'); tb.innerHTML='';
+  PLR.forEach((p,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><input class="player-name-input"  type="text"   value="${esc(p.name)}"              data-i="${i}" data-f="name"></td>
+      <td><input class="player-level-input" type="number" min="1" max="10" value="${p.level}"  data-i="${i}" data-f="level"></td>
+      <td style="text-align:center"><input class="player-enabled-cb" type="checkbox" ${p.enabled?'checked':''} data-i="${i}" data-f="enabled"></td>
+      <td><input class="forbidden-input" type="text" placeholder="es. Mario, Anna" value="${esc((p.forbidden||[]).join(', '))}" data-i="${i}" data-f="forbidden"></td>
+      <td><button class="btn-remove-player" data-i="${i}">✕</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{
+    const i=+el.dataset.i, f=el.dataset.f;
+    if(f==='enabled') PLR[i].enabled=el.checked;
+    else if(f==='level') PLR[i].level=Math.max(1,Math.min(10,+el.value||1));
+    else if(f==='forbidden') PLR[i].forbidden=el.value.split(',').map(x=>x.trim()).filter(Boolean);
+    else PLR[i][f]=el.value;
+    updateStats();
+  }));
+  tb.querySelectorAll('.btn-remove-player').forEach(btn=>btn.addEventListener('click',()=>{
+    PLR.splice(+btn.dataset.i,1); renderPlayersTable();
+  }));
+  updateStats(); renderFixedFinalEditor();
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER — strip chip giocatori
+══════════════════════════════════════════════════════════ */
+function renderStrip() {
+  const w=$('playersStrip'); w.innerHTML='';
+  active().forEach(p=>{
+    const [bg,col]=chipCol(p.level);
+    const c=document.createElement('div');
+    c.className='player-chip';
+    c.innerHTML=`<span class="chip-level" style="background:${bg};color:${col}">${p.level}</span>${esc(p.name)}`;
+    w.appendChild(c);
+  });
+}
+
+function renderHeader() {
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  const nT=SCH.length;
+  if(CFG.mode==='time'){
+    const totalMin=nT*CFG.match+Math.max(0,nT-1)*CFG.brk;
+    $('headerMeta').textContent=`${CFG.start} – ${tAdd(CFG.start,totalMin)} · ${nT} turni × ${CFG.match} min · ${CFG.brk} min cambio`;
+  } else {
+    const totalMin=nT*CFG.matchP+Math.max(0,nT-1)*CFG.brkP;
+    $('headerMeta').textContent=`${CFG.startP} – ${tAdd(CFG.startP,totalMin)} · ${nT} turni · target ${CFG.partnersTarget} partner/giocatore`;
+  }
+  $('headerBadge').textContent=`🎾 AMERICANA · ${courts} CAMPI · ${active().length} GIOCATORI`;
+}
+
+function renderInfoBox() {
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  const per=courts*4, n=active().length, pN=Math.max(0,n-per);
+  const forb=active().filter(p=>p.forbidden&&p.forbidden.length).map(p=>`<strong>${esc(p.name)}</strong> mai con ${esc(p.forbidden.join(', '))}`).join(' · ');
+  let extra='';
+  if(CFG.mode==='partners'&&Object.keys(partnerMap).length)
+    extra=` · Obiettivo: <strong>${CFG.partnersTarget} partner/giocatore</strong>`;
+  $('infoBox').innerHTML=`✅ <strong>${n} giocatori</strong> · <strong>${courts} campi</strong> · <strong>${SCH.length} turni</strong> · Pausa: <strong>${pN}/turno</strong>`+extra+(forb?` · ${forb}`:'');
+}
+
+function renderPartnerProgress() {
+  const sec=$('partnerProgressSection');
+  if(CFG.mode!=='partners'||!partnerMap.partners){sec.style.display='none';return;}
+  sec.style.display='block';
+  const names=active().map(p=>p.name);
+  const{partners,req}=partnerMap;
+  let done=0;
+  const body=$('partnerProgressBody'); body.innerHTML='';
+  names.forEach(n=>{
+    const g=partners[n]?partners[n].size:0;
+    const r=req?req[n]:CFG.partnersTarget;
+    if(g>=r) done++;
+    const pct=r>0?Math.min(100,Math.round(g/r*100)):0;
+    const div=document.createElement('div');
+    div.className='pp-row';
+    div.innerHTML=`<span class="pp-name">${esc(n)}</span>
+      <div class="pp-bar-bg"><div class="pp-bar-fill${g>=r?' complete':''}" style="width:${pct}%"></div></div>
+      <span class="pp-counter">${g}/${r}</span>`;
+    body.appendChild(div);
+  });
+  $('partnerProgressSummary').textContent=`${done}/${names.length} completati`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER — lista turni
+══════════════════════════════════════════════════════════ */
+function renderTurns() {
+  const box=$('turns');
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  box.innerHTML='';
+  const toolbar=$('turnsToolbar');
+  if(SCH.length>0){toolbar.style.display=''; $('turnsCount').textContent=`· ${SCH.length} TURNI`;}
+  else toolbar.style.display='none';
+
+  SCH.forEach((s,idx)=>{
+    const card=document.createElement('div');
+    card.className='turn-card'+(s.final?' final':'')+(s.played?' played':'')+(TIMER.running&&TIMER.currentIdx===idx?' current-turn':'');
+    card.style.animationDelay=`${idx*.04}s`;
+    card.draggable=true;
+
+    card.addEventListener('dragstart',e=>{
+      if(!dragState.fromHandle){e.preventDefault();return;}
+      onDragStart(e,idx);
+    });
+    card.addEventListener('dragover', e=>onDragOver(e,idx));
+    card.addEventListener('dragleave',e=>onDragLeave(e));
+    card.addEventListener('drop',     e=>onDrop(e,idx));
+    card.addEventListener('dragend',  ()=>{dragState.fromHandle=false; onDragEnd();});
+
+    /* Corpo campi */
+    let body='';
+    for(let i=0;i<courts;i++){
+      const c=s['c'+CL[i]]; if(!c) continue;
+      const lv1=tlv(c.t1),lv2=tlv(c.t2);
+      const gap=Math.abs(lv1-lv2);
+      const newP=s.newPairs;
+      const k1=pk(c.t1[0],c.t1[1]),k2=pk(c.t2[0],c.t2[1]);
+      if(i>0) body+='<div class="divider-v"></div>';
+      const np1=newP&&newP.has(k1)?'<span class="new-partner-tag">🆕</span>':'';
+      const np2=newP&&newP.has(k2)?'<span class="new-partner-tag">🆕</span>':'';
+
+      /* Nomi giocatori cliccabili per swap inline */
+      const pn=(team,teamKey,pos)=>`<span class="player-name editable" data-tidx="${idx}" data-court="${CL[i]}" data-team="${teamKey}" data-pos="${pos}">${esc(team[pos])}</span>`;
+
+      /* Score inline del turno */
+      const sc1=SCORES[s.turn+'_'+CL[i]+'_1']||0;
+      const sc2=SCORES[s.turn+'_'+CL[i]+'_2']||0;
+      const inlineScore=s.played?`<div class="inline-score-row">
+        <span class="inline-score-label">${esc(c.t1.join('+'))}</span>
+        <input class="inline-score-input" type="number" min="0" value="${sc1}" data-key="${s.turn}_${CL[i]}_1">
+        <span class="inline-score-vs">—</span>
+        <input class="inline-score-input" type="number" min="0" value="${sc2}" data-key="${s.turn}_${CL[i]}_2">
+        <span class="inline-score-label">${esc(c.t2.join('+'))}</span>
+      </div>`:'';
+
+      body+=`<div class="court-cell">
+        <div class="court-label">Campo ${CL[i]}</div>
+        <div class="match-row">
+          <div class="team">${pn(c.t1,'t1',0)}<span class="plus-sign">+</span>${pn(c.t1,'t1',1)}${np1}</div>
+          <span class="vs-tag">VS</span>
+          <div class="team">${pn(c.t2,'t2',0)}<span class="plus-sign">+</span>${pn(c.t2,'t2',1)}${np2}</div>
+        </div>
+        <div class="match-levels">
+          <span class="lv-badge">${lv1}</span>
+          <span style="color:var(--muted);font-size:.65rem">vs</span>
+          <span class="lv-badge">${lv2}</span>
+          <span class="gap-pill ${gapCls(gap)}" title="Differenza livello">Δ${gap}</span>
+          <span style="color:var(--muted);font-size:.62rem;margin-left:.2rem">avg ${((lv1+lv2)/2).toFixed(1)}</span>
+        </div>
+        ${inlineScore}
+      </div>`;
+    }
+
+    if(s.rest.length)
+      body+='<div class="divider-v"></div><div class="pause-cell"><div class="pause-label">In pausa</div>'+
+            s.rest.map(p=>`<span class="pause-player">⏸ ${esc(p)}</span>`).join('')+'</div>';
+
+    const barPct=Math.min(100,Math.round((s.avg/10)*100));
+    const scorePill=CFG.sortByLevel&&s.levelScore!=null?`<span class="score-pill" title="Score livello">⭐ ${s.levelScore.toFixed(1)}</span>`:'';
+    const playedBadge=s.played?'<span class="played-badge">✓ GIOCATO</span>':'';
+
+    card.innerHTML=`
+      <div class="turn-header">
+        <div class="drag-handle" title="Trascina per riordinare">⠿</div>
+        <div class="turn-num-wrap">
+          <div class="turn-num" title="Clicca per spostare">T${s.turn}</div>
+          <div class="turn-num-tooltip">✎ sposta turno</div>
+        </div>
+        <div class="turn-time">${esc(s.time)}</div>
+        <div class="level-bar-wrap">
+          <div class="level-bar-bg"><div class="level-bar-fill" style="width:${barPct}%"></div></div>
+          <div class="level-badge">lv ${s.avg.toFixed(1)}</div>
+        </div>
+        ${scorePill}${playedBadge}
+        ${s.final?'<span class="final-badge">🏆 FINALE</span>':''}
+      </div>
+      <div class="turn-body" style="grid-template-columns:repeat(${courts+1},1fr)">${body}</div>`;
+
+    /* Handle drag */
+    const handle=card.querySelector('.drag-handle');
+    handle.addEventListener('mousedown',()=>{dragState.fromHandle=true;});
+
+    /* Click su numero turno */
+    const turnNumEl=card.querySelector('.turn-num');
+    turnNumEl.addEventListener('click',e=>startTurnNumEdit(e,idx));
+
+    /* Click su nome giocatore per swap */
+    card.querySelectorAll('.player-name.editable').forEach(span=>{
+      span.addEventListener('click',e=>startPlayerEdit(e,+span.dataset.tidx,span.dataset.court,span.dataset.team,+span.dataset.pos));
+    });
+
+    /* Score inline change */
+    card.querySelectorAll('.inline-score-input').forEach(inp=>{
+      inp.addEventListener('change',()=>{
+        SCORES[inp.dataset.key]=+inp.value||0;
+        /* Aggiorna anche la tabella segnapunti se esiste */
+        const el=$(inp.dataset.key);
+        if(el) el.value=inp.value;
+        calcRanking(); renderStatsSection();
+      });
+    });
+
+    box.appendChild(card);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER — tabella segnapunti
+══════════════════════════════════════════════════════════ */
+function renderScore() {
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  const tb=$('scoreBody'); tb.innerHTML='';
+  SCH.forEach(s=>{
+    for(let i=0;i<courts;i++){
+      const c=s['c'+CL[i]]; if(!c) continue;
+      const k1=s.turn+'_'+CL[i]+'_1', k2=s.turn+'_'+CL[i]+'_2';
+      const r=document.createElement('tr');
+      r.innerHTML=`
+        <td>T${s.turn}</td><td>${CL[i]}</td>
+        <td>${esc(c.t1.join(' + '))}</td>
+        <td class="score-cell"><input class="score-input" type="number" min="0" value="${SCORES[k1]||0}" id="${k1}"></td>
+        <td style="text-align:center;color:var(--muted)">—</td>
+        <td class="score-cell"><input class="score-input" type="number" min="0" value="${SCORES[k2]||0}" id="${k2}"></td>
+        <td>${esc(c.t2.join(' + '))}</td>`;
+      r.querySelectorAll('input').forEach(inp=>{
+        inp.addEventListener('input',()=>{
+          SCORES[inp.id]=+inp.value||0;
+          calcRanking(); renderStatsSection();
+        });
+      });
+      tb.appendChild(r);
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════════════
+   CALCOLA CLASSIFICA (con W/L e avg)
+══════════════════════════════════════════════════════════ */
+function calcRanking() {
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  const tot={}; active().forEach(p=>{tot[p.name]={m:0,g:0,w:0,l:0};});
+  SCH.forEach(s=>{
+    for(let i=0;i<courts;i++){
+      const c=s['c'+CL[i]]; if(!c) continue;
+      const k1=s.turn+'_'+CL[i]+'_1', k2=s.turn+'_'+CL[i]+'_2';
+      const g1=SCORES[k1]||(+($(k1)?.value)||0);
+      const g2=SCORES[k2]||(+($(k2)?.value)||0);
+      c.t1.forEach(p=>{if(tot[p]){tot[p].m++;tot[p].g+=g1; if(g1>g2)tot[p].w++;else if(g2>g1)tot[p].l++;}});
+      c.t2.forEach(p=>{if(tot[p]){tot[p].m++;tot[p].g+=g2; if(g2>g1)tot[p].w++;else if(g1>g2)tot[p].l++;}});
+    }
+  });
+  const ranked=Object.entries(tot).sort((a,b)=>b[1].g-a[1].g||(b[1].w-a[1].w));
+  const tb=$('rankBody'); tb.innerHTML='';
+  ranked.forEach(([name,d],idx)=>{
+    const pos=idx+1;
+    const medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':pos;
+    const cls=pos===1?'rank-1':pos===2?'rank-2':pos===3?'rank-3':'';
+    const avg=d.m>0?(d.g/d.m).toFixed(1):'—';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="rank-num ${cls}">${medal}</td>
+      <td class="${cls}" style="font-weight:600">${esc(name)}</td>
+      <td style="color:var(--muted)">${d.m}</td>
+      <td><span class="rank-wld"><span class="w">${d.w}V</span> <span class="l">${d.l}S</span></span></td>
+      <td class="total-games">${d.g}</td>
+      <td style="color:var(--muted);font-size:.82rem">${avg}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function resetScores() {
+  SCORES={};
+  $('scoreBody').querySelectorAll('input').forEach(i=>i.value=0);
+  SCH.forEach(s=>{ s.played=false; });
+  const s=$('saveInd');
+  s.classList.add('visible');
+  setTimeout(()=>s.classList.remove('visible'),1800);
+  calcRanking(); renderTurns(); renderStatsSection();
+}
+
+/* ══════════════════════════════════════════════════════════
+   STATISTICHE AVANZATE
+══════════════════════════════════════════════════════════ */
+function renderStatsSection() {
+  const sec=$('statsSection');
+  const courts=CFG.mode==='time'?CFG.courts:CFG.courtsP;
+  if(!SCH.length){sec.style.display='none';return;}
+  sec.style.display='';
+
+  /* Calcola totali */
+  const tot={}; active().forEach(p=>{tot[p.name]={m:0,g:0,w:0,l:0};});
+  let totalGames=0, totalGap=0, matchCount=0;
+  SCH.forEach(s=>{
+    for(let i=0;i<courts;i++){
+      const c=s['c'+CL[i]]; if(!c) continue;
+      const k1=s.turn+'_'+CL[i]+'_1', k2=s.turn+'_'+CL[i]+'_2';
+      const g1=SCORES[k1]||0, g2=SCORES[k2]||0;
+      totalGames+=g1+g2; matchCount++;
+      totalGap+=Math.abs(tlv(c.t1)-tlv(c.t2));
+      c.t1.forEach(p=>{if(tot[p]){tot[p].m++;tot[p].g+=g1; if(g1>g2)tot[p].w++;else if(g2>g1)tot[p].l++;}});
+      c.t2.forEach(p=>{if(tot[p]){tot[p].m++;tot[p].g+=g2; if(g2>g1)tot[p].w++;else if(g1>g2)tot[p].l++;}});
+    }
+  });
+
+  const avgGap=matchCount>0?(totalGap/matchCount).toFixed(1):'—';
+  const leader=Object.entries(tot).sort((a,b)=>b[1].g-a[1].g)[0];
+  const topScorer=leader?leader[0]:'—';
+  const played=SCH.filter(s=>s.played).length;
+
+  $('statsGrid').innerHTML=`
+    <div class="stat-box"><div class="stat-box-val">${SCH.length}</div><div class="stat-box-lbl">Turni totali</div></div>
+    <div class="stat-box"><div class="stat-box-val">${played}</div><div class="stat-box-lbl">Turni giocati</div></div>
+    <div class="stat-box"><div class="stat-box-val">${totalGames}</div><div class="stat-box-lbl">Game totali</div></div>
+    <div class="stat-box"><div class="stat-box-val">${avgGap}</div><div class="stat-box-lbl">Gap medio squadre</div></div>
+    <div class="stat-box"><div class="stat-box-val" style="font-size:1.2rem">${esc(topScorer)}</div><div class="stat-box-lbl">Leader classifica</div></div>
+    <div class="stat-box"><div class="stat-box-val">${matchCount}</div><div class="stat-box-lbl">Partite disputate</div></div>`;
+
+  /* Matrice partner */
+  const names=active().map(p=>p.name);
+  const partnerCounts={}; /* pk → n.volte partner */
+  const opponentCounts={};
+  SCH.forEach(s=>{
+    for(let i=0;i<courts;i++){
+      const c=s['c'+CL[i]]; if(!c) continue;
+      const k=pk(c.t1[0],c.t1[1]); partnerCounts[k]=(partnerCounts[k]||0)+1;
+      const k2=pk(c.t2[0],c.t2[1]); partnerCounts[k2]=(partnerCounts[k2]||0)+1;
+      for(const a of c.t1) for(const b of c.t2){const ok=pk(a,b); opponentCounts[ok]=(opponentCounts[ok]||0)+1;}
+    }
+  });
+
+  let tbl=`<table class="partner-matrix"><tr><th></th>`;
+  names.forEach(n=>tbl+=`<th>${esc(n.substring(0,4))}</th>`);
+  tbl+='</tr>';
+  names.forEach(a=>{
+    tbl+=`<tr><th style="text-align:left">${esc(a)}</th>`;
+    names.forEach(b=>{
+      if(a===b){tbl+='<td class="pm-cell-self">·</td>';return;}
+      const pC=partnerCounts[pk(a,b)]||0;
+      const oC=opponentCounts[pk(a,b)]||0;
+      if(pC>0) tbl+=`<td class="pm-cell-partner" title="${esc(a)}+${esc(b)}: partner ${pC}x">${pC}P</td>`;
+      else if(oC>0) tbl+=`<td class="pm-cell-opponent" title="${esc(a)} vs ${esc(b)}: avversari ${oC}x">${oC}A</td>`;
+      else tbl+='<td class="pm-cell-none">—</td>';
+    });
+    tbl+='</tr>';
+  });
+  tbl+='</table>';
+  $('matrixWrap').innerHTML=tbl;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RENDER ALL
+══════════════════════════════════════════════════════════ */
+function renderAll() {
+  renderStrip(); renderHeader(); renderInfoBox();
+  renderPartnerProgress(); renderTurns(); renderScore();
+  calcRanking(); updateStats(); renderStatsSection();
+  if(TIMER.running||$('timerSection').classList.contains('visible')) timerPopulateSelect();
+}
+
+/* ══════════════════════════════════════════════════════════
+   EVENT LISTENERS
+══════════════════════════════════════════════════════════ */
+$('cfgHeader').addEventListener('click',()=>{
+  $('cfgBody').classList.toggle('open');
+  $('cfgArrow').classList.toggle('open');
+});
+$('btnAddPlayer').addEventListener('click',()=>{PLR.push({name:'Nuovo',level:5,enabled:true,forbidden:[]}); renderPlayersTable();});
+$('btnGenerate').addEventListener('click', doGenerate);
+$('btnExport').addEventListener('click',   exportJSON);
+$('btnImport').addEventListener('click',   ()=>$('importFile').click());
+$('importFile').addEventListener('change', e=>{if(e.target.files[0]) importJSON(e.target.files[0]); e.target.value='';});
+$('btnCalc').addEventListener('click',  calcRanking);
+$('btnReset').addEventListener('click', resetScores);
+$('btnPrint').addEventListener('click', ()=>window.print());
+
+/* Timer buttons */
+$('btnTimerOpen').addEventListener('click',  timerOpen);
+$('btnTimerStart').addEventListener('click', timerStart);
+$('btnTimerNext').addEventListener('click',  timerNext);
+$('btnTimerClose').addEventListener('click', timerClose);
+$('timerTurnSelect').addEventListener('change', e=>{
+  const idx=+e.target.value;
+  clearInterval(TIMER.intervalId); TIMER.running=false;
+  $('btnTimerStart').textContent='▶ AVVIA';
+  $('btnTimerStart').classList.remove('running');
+  timerLoadTurn(idx);
+});
+
+/* Ordina per livello */
+$('btnSortLevel').addEventListener('click',()=>{
+  if(!SCH.length) return;
+  if(!SCH_ORIG.length) SCH_ORIG=SCH.map(s=>s.turn);
+  applySortByLevel(); renderTurns(); renderScore(); calcRanking();
+  showSortButtons(true);
+  toast('✓ Turni riordinati per livello crescente');
+});
+$('btnSortOrig').addEventListener('click',()=>{
+  if(!SCH_ORIG.length) return;
+  const origMap={}; SCH_ORIG.forEach((t,pos)=>{origMap[t]=pos;});
+  SCH.sort((a,b)=>(origMap[a.turn]??999)-(origMap[b.turn]??999));
+  SCH.forEach((s,i)=>{s.turn=i+1;}); recalcTimes();
+  renderTurns(); renderScore(); calcRanking();
+  SCH_ORIG=[]; showSortButtons(false);
+  toast('✓ Ordine originale ripristinato');
+});
+
+/* Stats toggle */
+$('statsHeader').addEventListener('click',()=>{
+  $('statsBody').classList.toggle('open');
+  $('statsArrow').textContent=$('statsBody').classList.contains('open')?'▲':'▼';
+});
+
+document.querySelectorAll('input[name=mode]').forEach(r=>{r.addEventListener('change',()=>{updateModeUI();updateStats();});});
+$('cfgPartnersTarget').addEventListener('input',()=>{$('targetNote').textContent=$('cfgPartnersTarget').value; updateStats();});
+$('cfgFixedFinal').addEventListener('change',renderFixedFinalEditor);
+['cfgCourts','cfgCourtsP'].forEach(id=>{const el=$(id); if(el) el.addEventListener('input',renderFixedFinalEditor);});
+['cfgStart','cfgEnd','cfgMatch','cfgBreak','cfgCourts','cfgGap','cfgFinal',
+ 'cfgStartP','cfgMatchP','cfgBreakP','cfgCourtsP','cfgGapP'].forEach(id=>{$(id).addEventListener('input',updateStats);});
+
+/* ══════════════════════════════════════════════════════════
+   AVVIO
+══════════════════════════════════════════════════════════ */
+syncCfgInputs();
+renderPlayersTable();
+renderFixedFinalEditor();
+doGenerate();
+</script>
+</body>
+</html>
